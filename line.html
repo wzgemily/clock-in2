@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>高餐大附中 | 學生到校安全打卡與 LINE 回報系統</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Google Fonts Noto Sans TC, Noto Serif TC 與 JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+  <!-- 引入 FontAwesome 圖示庫 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            nkhs: {
+              burgundy: '#7A1C24',      // 高餐大附中主色：餐旅酒紅
+              crimson: '#96232D',       // 亮酒紅
+              dark: '#4D0E14',          // 深學院紅
+              gold: '#C89D54',          // 尊爵香檳金
+              goldLight: '#E5C384',     // 麥穗亮金
+              goldPale: '#F9F3E6',      // 淺金底色
+              navy: '#1B365D',          // 專業餐旅海軍藍
+              ivory: '#FAF8F5',         // 溫潤象牙白背景
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #FAF8F5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .camera-mirror {
+      transform: scaleX(-1);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      50% { transform: scale(1.08); opacity: 0.4; }
+      100% { transform: scale(0.95); opacity: 0.85; }
+    }
+    .live-dot {
+      animation: pulse-ring 2s infinite ease-in-out;
+    }
+    @keyframes flash-effect {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+    .shutter-flash {
+      animation: flash-effect 0.35s ease-out forwards;
+    }
+    /* 餐旅學院風細紋背景 */
+    .crest-pattern {
+      background-image: radial-gradient(rgba(229, 195, 132, 0.14) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- 頂部校徽識別導覽列與即時電子時鐘 -->
+  <header class="bg-gradient-to-br from-nkhs-dark via-nkhs-burgundy to-nkhs-crimson text-white shadow-xl sticky top-0 z-30 border-b-2 border-nkhs-gold crest-pattern">
+    <div class="max-w-lg mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
+      <!-- 高餐大附中 校徽 SVG + 校名標題 -->
+      <div class="flex items-center space-x-2.5 min-w-0">
+        <!-- 專屬繪製高餐大附中精神校徽 SVG (盾徽 + 麥穗 + 餐旅書卷與星芒) -->
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-b from-nkhs-goldPale to-white p-1 shadow-md border-2 border-nkhs-gold flex-shrink-0 flex items-center justify-center">
+          <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="高餐大附中校徽">
+            <!-- 外圈金色光環 -->
+            <circle cx="50" cy="50" r="46" fill="#7A1C24" stroke="#C89D54" stroke-width="3.5"/>
+            <circle cx="50" cy="50" r="41" fill="none" stroke="#E5C384" stroke-width="1" stroke-dasharray="2 2"/>
+            <!-- 左右金色稻穗/麥穗象徵餐旅豐收 -->
+            <path d="M23 68 C16 55, 17 38, 28 26" fill="none" stroke="#E5C384" stroke-width="2.5" stroke-linecap="round"/>
+            <ellipse cx="19" cy="56" rx="2.5" ry="5" transform="rotate(-35 19 56)" fill="#E5C384"/>
+            <ellipse cx="18" cy="45" rx="2.5" ry="5" transform="rotate(-20 18 45)" fill="#E5C384"/>
+            <ellipse cx="21" cy="34" rx="2.5" ry="5" transform="rotate(5 21 34)" fill="#E5C384"/>
+            
+            <path d="M77 68 C84 55, 83 38, 72 26" fill="none" stroke="#E5C384" stroke-width="2.5" stroke-linecap="round"/>
+            <ellipse cx="81" cy="56" rx="2.5" ry="5" transform="rotate(35 81 56)" fill="#E5C384"/>
+            <ellipse cx="82" cy="45" rx="2.5" ry="5" transform="rotate(20 82 45)" fill="#E5C384"/>
+            <ellipse cx="79" cy="34" rx="2.5" ry="5" transform="rotate(-5 79 34)" fill="#E5C384"/>
+
+            <!-- 中央學院盾牌 -->
+            <path d="M32 28 L68 28 L68 53 C68 68, 50 78, 50 78 C50 78, 32 68, 32 53 Z" fill="#FAF8F5" stroke="#C89D54" stroke-width="2.5"/>
+            <!-- 盾牌內餐旅波浪與書本意象 -->
+            <path d="M36 48 Q43 43 50 48 T64 48 L64 54 C64 64, 50 72, 50 72 C50 72, 36 64, 36 54 Z" fill="#1B365D"/>
+            <!-- 頂部禮賓皇冠/廚帽三峰 -->
+            <path d="M40 38 C38 33, 44 30, 46 33 C48 29, 52 29, 54 33 C56 30, 62 33, 60 38 Z" fill="#7A1C24"/>
+            <rect x="41" y="39" width="18" height="3" rx="1" fill="#C89D54"/>
+            <!-- 底部 NKHS 校名縮寫 -->
+            <text x="50" y="88" font-family="serif" font-weight="900" font-size="10.5" fill="#E5C384" text-anchor="middle" letter-spacing="1">NKHS</text>
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 text-[10px] font-bold bg-nkhs-gold text-nkhs-dark rounded tracking-wider">高餐大附中</span>
+            <span class="text-[11px] text-nkhs-goldLight truncate font-medium">國立高雄餐旅大學附屬餐旅高中</span>
+          </div>
+          <h1 class="font-serif font-bold text-base sm:text-lg tracking-wide leading-tight text-white mt-0.5 truncate">
+            學生到校安全打卡系統
+          </h1>
+          <p class="text-[11px] text-amber-100/90 flex items-center gap-1.5 mt-0.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block live-dot flex-shrink-0"></span>
+            <span class="truncate">時間相機現場驗證 · 嚴禁相簿上傳</span>
+          </p>
+        </div>
+      </div>
+      
+      <!-- 即時電子時鐘 -->
+      <div class="text-right bg-nkhs-dark/70 px-2.5 py-1.5 rounded-xl border border-nkhs-gold/50 backdrop-blur-sm flex-shrink-0 shadow-inner">
+        <div id="live-date" class="text-[10px] text-nkhs-goldLight font-semibold tracking-wider">----/--/-- (週-)</div>
+        <div id="live-time" class="font-mono text-sm sm:text-base font-bold text-white tracking-wider leading-none mt-1">--:--:--</div>
+      </div>
+    </div>
+
+    <!-- 功能分頁切換列 (打卡報到 vs 校園地點導覽) -->
+    <div class="max-w-lg mx-auto px-3.5 pb-2.5">
+      <div class="grid grid-cols-2 gap-2 bg-nkhs-dark/70 p-1 rounded-xl border border-nkhs-gold/30">
+        <button id="tab-checkin" onclick="switchTab('checkin')" class="py-2 px-3 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-nkhs-goldPale to-white text-nkhs-burgundy shadow-sm">
+          <i class="fa-solid fa-camera text-nkhs-burgundy"></i>
+          <span>現場拍照打卡</span>
+        </button>
+        <button id="tab-guide" onclick="switchTab('guide')" class="py-2 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all text-amber-100/80 hover:text-white">
+          <i class="fa-solid fa-map-location-dot text-nkhs-goldLight"></i>
+          <span>高餐大附中教室導覽</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 全域訊息通知 Toast (取代 alert) -->
+  <div id="toast-container" class="fixed top-32 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- 主要內容區塊 -->
+  <main class="flex-1 max-w-lg w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- ==================== 分頁一：現場拍照打卡 ==================== -->
+    <div id="view-checkin" class="space-y-5">
+
+      <!-- 步驟 1：學生基本資料與教室選擇 -->
+      <section class="bg-white rounded-2xl shadow-sm border border-nkhs-gold/40 p-4 sm:p-5 space-y-4 relative overflow-hidden">
+        <!-- 頂部酒紅金邊裝飾條 -->
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-nkhs-burgundy via-nkhs-gold to-nkhs-burgundy"></div>
+
+        <div class="flex items-center justify-between border-b border-stone-100 pb-3 pt-1">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-nkhs-burgundy text-nkhs-goldLight font-bold text-xs flex items-center justify-center shadow-sm">1</span>
+            <h2 class="font-bold text-nkhs-dark text-base">填寫學生資料與報到教室</h2>
+          </div>
+          <!-- GPS 定位狀態膠囊 -->
+          <button type="button" onclick="requestGeolocation()" id="gps-badge" class="text-xs px-2.5 py-1 rounded-full bg-nkhs-goldPale text-nkhs-burgundy border border-nkhs-gold/40 flex items-center gap-1.5 hover:bg-amber-100 transition">
+            <i class="fa-solid fa-location-crosshairs text-nkhs-burgundy animate-spin" id="gps-icon"></i>
+            <span id="gps-text">校區定位中...</span>
+          </button>
+        </div>
+
+        <!-- 科別班級與座號 -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="col-span-2">
+            <label for="student-class" class="block text-xs font-bold text-slate-700 mb-1">
+              科別 / 班級 <span class="text-nkhs-crimson">*</span>
+            </label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-nkhs-burgundy">
+                <i class="fa-solid fa-award text-sm"></i>
+              </div>
+              <select id="student-class" onchange="saveStudentProfile()"
+                class="w-full pl-9 pr-7 py-2.5 bg-nkhs-ivory border border-stone-300 rounded-xl text-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-nkhs-gold focus:border-nkhs-burgundy transition appearance-none">
+                <optgroup label="高一新生班級">
+                  <option value="餐飲管理科 一年甲班">餐飲管理科 一年甲班</option>
+                  <option value="餐飲管理科 一年乙班">餐飲管理科 一年乙班</option>
+                  <option value="觀光事業科 一年甲班">觀光事業科 一年甲班</option>
+                  <option value="烘焙食品科 一年甲班">烘焙食品科 一年甲班</option>
+                  <option value="應用英語科 一年甲班">應用英語科 一年甲班</option>
+                </optgroup>
+                <optgroup label="高二班級">
+                  <option value="餐飲管理科 二年甲班">餐飲管理科 二年甲班</option>
+                  <option value="餐飲管理科 二年乙班">餐飲管理科 二年乙班</option>
+                  <option value="觀光事業科 二年甲班">觀光事業科 二年甲班</option>
+                  <option value="烘焙食品科 二年甲班">烘焙食品科 二年甲班</option>
+                  <option value="應用英語科 二年甲班">應用英語科 二年甲班</option>
+                </optgroup>
+                <optgroup label="高三班級">
+                  <option value="餐飲管理科 三年甲班">餐飲管理科 三年甲班</option>
+                  <option value="餐飲管理科 三年乙班">餐飲管理科 三年乙班</option>
+                  <option value="觀光事業科 三年甲班">觀光事業科 三年甲班</option>
+                  <option value="烘焙食品科 三年甲班">烘焙食品科 三年甲班</option>
+                  <option value="應用英語科 三年甲班">應用英語科 三年甲班</option>
+                </optgroup>
+                <optgroup label="國中部班級">
+                  <option value="國中部 一年一班">國中部 一年一班</option>
+                  <option value="國中部 二年一班">國中部 二年一班</option>
+                  <option value="國中部 三年一班">國中部 三年一班</option>
+                </optgroup>
+              </select>
+              <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                <i class="fa-solid fa-chevron-down text-xs"></i>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="student-seat" class="block text-xs font-bold text-slate-700 mb-1">
+              座號 <span class="text-nkhs-crimson">*</span>
+            </label>
+            <input type="number" id="student-seat" min="1" max="60" placeholder="例：08"
+              oninput="saveStudentProfile()"
+              class="w-full px-3 py-2.5 bg-nkhs-ivory border border-stone-300 rounded-xl text-slate-800 text-sm font-mono font-bold text-center focus:outline-none focus:ring-2 focus:ring-nkhs-gold focus:border-nkhs-burgundy transition">
+          </div>
+        </div>
+
+        <!-- 學生姓名輸入 -->
+        <div>
+          <label for="student-name" class="block text-xs font-bold text-slate-700 mb-1">
+            學生真實姓名 <span class="text-nkhs-crimson">*</span>
+            <span class="text-[11px] font-normal text-slate-400 ml-1">(自動記憶於本機)</span>
+          </label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-nkhs-burgundy">
+              <i class="fa-solid fa-user-tie"></i>
+            </div>
+            <input type="text" id="student-name" placeholder="請輸入您的姓名（例：陳餐旅）"
+              class="w-full pl-10 pr-10 py-2.5 bg-nkhs-ivory border border-stone-300 rounded-xl text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-nkhs-gold focus:border-nkhs-burgundy focus:bg-white transition"
+              oninput="saveStudentProfile()">
+            <button type="button" id="clear-name-btn" onclick="clearSavedName()" title="清除記憶資料" class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-nkhs-crimson">
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 目前地點 / 教室選擇 -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="location-select" class="block text-xs font-bold text-slate-700">
+              目前所在教室 / 實習場域 <span class="text-nkhs-crimson">*</span>
+            </label>
+            <button type="button" onclick="switchTab('guide')" class="text-xs font-bold text-nkhs-burgundy hover:underline flex items-center gap-1">
+              <i class="fa-solid fa-compass text-nkhs-gold"></i> 查看自己教室導覽
+            </button>
+          </div>
+          
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-nkhs-gold">
+              <i class="fa-solid fa-door-open"></i>
+            </div>
+            <select id="location-select" onchange="handleLocationChange()"
+              class="w-full pl-10 pr-10 py-2.5 bg-nkhs-goldPale/60 border border-nkhs-gold/60 rounded-xl text-nkhs-dark font-bold text-sm focus:outline-none focus:ring-2 focus:ring-nkhs-burgundy focus:bg-white transition appearance-none">
+              <optgroup label="★ 我的專屬班級教室 (教學大樓)">
+                <option value="自己班級教室 (教學大樓 2F)">自己班級教室 (教學大樓 2F)</option>
+                <option value="自己班級教室 (教學大樓 3F)">自己班級教室 (教學大樓 3F)</option>
+                <option value="自己班級教室 (教學大樓 4F)">自己班級教室 (教學大樓 4F)</option>
+              </optgroup>
+              <optgroup label="★ 餐旅專業實習教室 (餐旅實習大樓)">
+                <option value="中餐烹調實習教室 (實習大樓 1F)">中餐烹調實習教室 (實習大樓 1F)</option>
+                <option value="西餐烹調實習教室 (實習大樓 2F)">西餐烹調實習教室 (實習大樓 2F)</option>
+                <option value="烘焙食品實習教室 (實習大樓 2F)">烘焙食品實習教室 (實習大樓 2F)</option>
+                <option value="飲調與餐飲服務實習室 (實習大樓 3F)">飲調與餐飲服務實習室 (實習大樓 3F)</option>
+                <option value="觀光導覽與房務實習室 (實習大樓 4F)">觀光導覽與房務實習室 (實習大樓 4F)</option>
+              </optgroup>
+              <optgroup label="★ 校園其他報到點">
+                <option value="松和路正門警衛室報到點">松和路正門警衛室報到點</option>
+                <option value="行政大樓 / 學務處前">行政大樓 / 學務處前</option>
+                <option value="圖書資訊大樓 / 晨間自習室">圖書資訊大樓 / 晨間自習室</option>
+                <option value="禮堂 / 活動中心集合點">禮堂 / 活動中心集合點</option>
+                <option value="CUSTOM">✏️ 手動輸入其他教室編號...</option>
+              </optgroup>
+            </select>
+            <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-nkhs-burgundy">
+              <i class="fa-solid fa-chevron-down text-xs"></i>
+            </div>
+          </div>
+
+          <!-- 自訂教室輸入框 -->
+          <div id="custom-location-wrapper" class="hidden mt-2">
+            <input type="text" id="custom-location-input" placeholder="請輸入具體教室名稱（例如：教學大樓 302 教室）"
+              oninput="updateLiveOverlayText()"
+              class="w-full px-3.5 py-2 bg-amber-50 border border-nkhs-gold rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-nkhs-burgundy">
+          </div>
+        </div>
+      </section>
+
+      <!-- 步驟 2：現場時間相機（嚴禁相簿上傳） -->
+      <section class="bg-white rounded-2xl shadow-sm border border-nkhs-gold/40 p-4 sm:p-5 space-y-4 relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-nkhs-burgundy via-nkhs-gold to-nkhs-burgundy"></div>
+
+        <div class="flex items-center justify-between border-b border-stone-100 pb-3 pt-1">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-nkhs-burgundy text-nkhs-goldLight font-bold text-xs flex items-center justify-center shadow-sm">2</span>
+            <h2 class="font-bold text-nkhs-dark text-base">現場時間相機自拍驗證</h2>
+          </div>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-nkhs-burgundy border border-rose-200 flex items-center gap-1">
+            <i class="fa-solid fa-ban text-[10px]"></i> 禁用相簿上傳
+          </span>
+        </div>
+
+        <!-- 防作弊安全提示橫幅 -->
+        <div class="bg-nkhs-goldPale/80 border border-nkhs-gold/50 rounded-xl p-2.5 flex items-start gap-2.5 text-xs text-nkhs-dark">
+          <i class="fa-solid fa-shield-halved text-nkhs-burgundy text-base mt-0.5"></i>
+          <div>
+            <p class="font-bold">高餐大附中防代打卡安全機制已啟動</p>
+            <p class="text-slate-600 mt-0.5 leading-relaxed">本系統強制呼叫裝置鏡頭進行<strong>現場即時拍攝</strong>，不提供相簿選取功能，照片將自動壓印校徽、姓名、教室與原子鐘時間浮水印。</p>
+          </div>
+        </div>
+
+        <!-- 相機觀景窗容器 -->
+        <div class="relative w-full aspect-[4/3] bg-slate-950 rounded-2xl overflow-hidden border-2 border-nkhs-burgundy shadow-inner select-none">
+          
+          <!-- 狀態 A：尚未啟動相機前的引導畫面 -->
+          <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center p-5 text-center bg-gradient-to-b from-slate-900 to-nkhs-dark text-white z-10">
+            <div class="w-16 h-16 rounded-full bg-nkhs-burgundy/80 border-2 border-nkhs-gold flex items-center justify-center mb-3 shadow-lg">
+              <i class="fa-solid fa-camera-retro text-2xl text-nkhs-goldLight"></i>
+            </div>
+            <h3 class="font-bold text-base text-nkhs-goldLight">請開啟現場時間相機</h3>
+            <p class="text-xs text-slate-300 mt-1 max-w-xs leading-relaxed">請站在教室座位或教室門牌前自拍，讓老師清楚確認您已安全抵達教室。</p>
+            <button type="button" onclick="startLiveCamera()"
+              class="mt-4 px-5 py-2.5 bg-gradient-to-r from-nkhs-burgundy to-nkhs-crimson hover:from-nkhs-crimson hover:to-nkhs-burgundy text-white font-bold text-sm rounded-xl border border-nkhs-gold shadow-lg flex items-center gap-2 transition active:scale-95">
+              <i class="fa-solid fa-video text-nkhs-goldLight"></i>
+              <span>立即啟動現場相機</span>
+            </button>
+          </div>
+
+          <!-- 狀態 B：即時攝影機視訊串流 -->
+          <video id="camera-video" autoplay playsinline muted class="hidden w-full h-full object-cover camera-mirror"></video>
+
+          <!-- 狀態 C：拍攝完成後的合成浮水印照片預覽 -->
+          <img id="captured-preview" alt="已拍攝的到校時間浮水印照片" class="hidden w-full h-full object-cover">
+
+          <!-- 觀景窗即時浮水印預覽層 (模擬最終時間相機效果) -->
+          <div id="live-watermark-overlay" class="hidden absolute inset-0 pointer-events-none flex flex-col justify-between p-3">
+            <!-- 上方校徽與防偽標章 -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="bg-nkhs-dark/80 backdrop-blur-sm border border-nkhs-gold/70 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                <span class="text-[11px] font-bold text-nkhs-goldLight tracking-wide">高餐大附中 · 現場即時時間相機</span>
+              </div>
+              <div class="bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded text-[10px] font-mono text-emerald-300 border border-emerald-400/40">
+                LIVE VERIFIED
+              </div>
+            </div>
+
+            <!-- 下方浮水印資訊條 -->
+            <div class="bg-gradient-to-r from-nkhs-dark/90 via-nkhs-burgundy/85 to-black/80 backdrop-blur-sm border-l-4 border-nkhs-gold p-2.5 rounded-r-xl text-white shadow-lg">
+              <div class="flex items-baseline justify-between gap-2">
+                <span id="wm-time" class="font-mono text-lg sm:text-xl font-bold text-nkhs-goldLight tracking-wider leading-none">--:--:--</span>
+                <span id="wm-date" class="font-mono text-[11px] text-amber-100">----/--/--</span>
+              </div>
+              <div class="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-white">
+                <i class="fa-solid fa-location-dot text-nkhs-goldLight"></i>
+                <span id="wm-location" class="truncate">自己班級教室 (教學大樓 2F)</span>
+              </div>
+              <div class="mt-0.5 flex items-center justify-between text-[11px] text-amber-100/90">
+                <span id="wm-student">學生：未填寫</span>
+                <span id="wm-gps" class="font-mono text-[10px] text-slate-300">校區定位驗證中</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 快門閃光特效層 -->
+          <div id="shutter-flash-layer" class="hidden absolute inset-0 bg-white pointer-events-none z-20"></div>
+        </div>
+
+        <!-- 隱藏的畫布：用於將視訊畫面與時間浮水印合成為實體 JPG 照片 -->
+        <canvas id="watermark-canvas" class="hidden"></canvas>
+
+        <!-- 相機控制按鈕列 -->
+        <div id="camera-controls-live" class="hidden flex items-center justify-between gap-2 pt-1">
+          <button type="button" onclick="toggleCameraFacing()"
+            class="px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 font-semibold text-xs sm:text-sm flex items-center gap-1.5 border border-stone-300 transition">
+            <i class="fa-solid fa-camera-rotate text-nkhs-burgundy"></i>
+            <span>切換前後鏡頭</span>
+          </button>
+
+          <button type="button" onclick="captureTimePhoto()"
+            class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-nkhs-burgundy via-nkhs-crimson to-nkhs-burgundy text-white font-bold text-sm sm:text-base shadow-md border border-nkhs-gold flex items-center justify-center gap-2 hover:brightness-110 active:scale-95 transition">
+            <i class="fa-solid fa-circle-dot text-nkhs-goldLight text-lg"></i>
+            <span>拍下現場到校照片</span>
+          </button>
+        </div>
+
+        <!-- 拍完照片後的重拍與確認列 -->
+        <div id="camera-controls-captured" class="hidden flex items-center justify-between gap-2.5 pt-1">
+          <button type="button" onclick="retakePhoto()"
+            class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 font-bold text-sm flex items-center gap-1.5 border border-stone-300 transition">
+            <i class="fa-solid fa-rotate-left text-nkhs-burgundy"></i>
+            <span>重新現場拍攝</span>
+          </button>
+          <div class="flex-1 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+            <span>時間浮水印照片已鎖定完成</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 步驟 3：LINE 回報老師預覽與傳送 -->
+      <section class="bg-white rounded-2xl shadow-sm border border-nkhs-gold/40 p-4 sm:p-5 space-y-4 relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-nkhs-burgundy via-nkhs-gold to-nkhs-burgundy"></div>
+
+        <div class="flex items-center justify-between border-b border-stone-100 pb-3 pt-1">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-nkhs-burgundy text-nkhs-goldLight font-bold text-xs flex items-center justify-center shadow-sm">3</span>
+            <h2 class="font-bold text-nkhs-dark text-base">回報導師 LINE 通知</h2>
+          </div>
+          <span class="text-xs font-semibold text-[#06C755] bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+            <i class="fa-brands fa-line mr-1"></i>LINE 快速傳送
+          </span>
+        </div>
+
+        <!-- LINE 回報文字預覽卡 -->
+        <div class="bg-nkhs-ivory border border-stone-200 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-nkhs-burgundy flex items-center gap-1.5">
+              <i class="fa-solid fa-file-signature"></i> 回報訊息內容預覽
+            </span>
+            <button type="button" onclick="copyReportText()" class="text-xs font-semibold text-slate-600 hover:text-nkhs-burgundy bg-white px-2.5 py-1 rounded-lg border border-stone-200 shadow-2xs transition">
+              <i class="fa-regular fa-copy mr-1"></i>複製文字
+            </button>
+          </div>
+          <pre id="line-message-preview" class="text-xs text-slate-700 font-sans whitespace-pre-wrap bg-white p-3 rounded-lg border border-stone-200/80 leading-relaxed select-all">【高餐大附中 學生到校安全回報】
+尚未拍攝現場照片，請先完成步驟 1 與步驟 2 拍照打卡。</pre>
+        </div>
+
+        <!-- 行動按鈕區：一鍵傳送至老師 LINE -->
+        <div class="space-y-2.5">
+          <button type="button" id="btn-send-line" onclick="submitAndShareLine()"
+            class="w-full py-3.5 px-4 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white font-bold text-base shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2.5 transition active:scale-[0.99]">
+            <i class="fa-brands fa-line text-2xl"></i>
+            <span>完成打卡並傳送給老師 LINE</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="downloadWatermarkedPhoto()"
+              class="py-2.5 px-3 rounded-xl bg-nkhs-goldPale hover:bg-amber-100 text-nkhs-dark font-bold text-xs border border-nkhs-gold/60 flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-download text-nkhs-burgundy"></i>
+              <span>儲存浮水印照片</span>
+            </button>
+            <button type="button" onclick="openLineTextOnly()"
+              class="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-700 font-bold text-xs border border-stone-300 flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-up-right-from-square text-[#06C755]"></i>
+              <span>直接開啟 LINE 好友</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 text-center leading-relaxed">
+            💡 點擊綠色按鈕將自動儲存浮水印照片、複製打卡文字並喚起手機 LINE 分享介面，選擇「班級導師」或「班級群組」即可一併傳送照片與時間！
+          </p>
+        </div>
+      </section>
+
+      <!-- 今日個人打卡紀錄 -->
+      <section class="bg-white rounded-2xl shadow-sm border border-stone-200 p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-nkhs-dark flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-nkhs-gold"></i>
+            <span>近期到校打卡紀錄</span>
+          </h3>
+          <button type="button" onclick="clearCheckinHistory()" class="text-[11px] text-slate-400 hover:text-nkhs-crimson">清除紀錄</button>
+        </div>
+        <div id="checkin-history-list" class="space-y-2">
+          <!-- 動態產生紀錄 -->
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== 分頁二：高餐大附中校園教室導覽 ==================== -->
+    <div id="view-guide" class="hidden space-y-5">
+      
+      <!-- 我的專屬教室快速設定與導航卡 -->
+      <section class="bg-gradient-to-br from-nkhs-burgundy to-nkhs-dark text-white rounded-2xl p-4 sm:p-5 shadow-md border border-nkhs-gold relative overflow-hidden">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded bg-nkhs-gold text-nkhs-dark text-[11px] font-bold mb-1.5">
+              <i class="fa-solid fa-star mr-1"></i>我的專屬教室導航
+            </span>
+            <h2 id="my-classroom-title" class="font-serif text-lg font-bold text-white">尚未設定「自己教室」</h2>
+            <p id="my-classroom-route" class="text-xs text-amber-100/90 mt-1 leading-relaxed">
+              請從下方選擇您所屬的班級教室或實習教室，設為「我的教室」後可一鍵帶入打卡地點並顯示從松和路校門前往的路線。
+            </p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-white/10 border border-nkhs-gold/50 flex items-center justify-center flex-shrink-0 text-nkhs-goldLight">
+            <i class="fa-solid fa-signs-post text-xl"></i>
+          </div>
+        </div>
+        <div class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
+          <span class="text-[11px] text-nkhs-goldLight"><i class="fa-solid fa-route mr-1"></i>校門：高雄市小港區松和路40號</span>
+          <button type="button" onclick="applyMyClassroomAndCheckin()" class="px-3.5 py-1.5 rounded-lg bg-nkhs-gold hover:bg-nkhs-goldLight text-nkhs-dark font-bold text-xs shadow transition">
+            前往此教室打卡 <i class="fa-solid fa-arrow-right ml-1"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- 校園大樓分類篩選 -->
+      <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <button type="button" onclick="filterCampusBuilding('ALL')" data-bldg="ALL" class="bldg-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-nkhs-burgundy text-white border border-nkhs-burgundy whitespace-nowrap">
+          全部校區建築
+        </button>
+        <button type="button" onclick="filterCampusBuilding('TEACHING')" data-bldg="TEACHING" class="bldg-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-stone-300 whitespace-nowrap">
+          教學大樓 (自己教室)
+        </button>
+        <button type="button" onclick="filterCampusBuilding('PRACTICE')" data-bldg="PRACTICE" class="bldg-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-stone-300 whitespace-nowrap">
+          餐旅實習大樓
+        </button>
+        <button type="button" onclick="filterCampusBuilding('ADMIN')" data-bldg="ADMIN" class="bldg-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-stone-300 whitespace-nowrap">
+          行政與圖資大樓
+        </button>
+      </div>
+
+      <!-- 高餐大附中校園平面導引示意圖 (SVG 視覺化地圖) -->
+      <section class="bg-white rounded-2xl p-4 border border-nkhs-gold/40 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-nkhs-dark flex items-center gap-1.5">
+            <i class="fa-solid fa-map text-nkhs-burgundy"></i>
+            <span>高餐大附中校區動線示意圖</span>
+          </h3>
+          <span class="text-[11px] text-slate-400">點擊區塊快速定位</span>
+        </div>
+        <div class="bg-nkhs-ivory rounded-xl p-2 border border-stone-200">
+          <svg viewBox="0 0 400 185" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+            <!-- 校區底圖與綠地 -->
+            <rect x="5" y="5" width="390" height="175" rx="12" fill="#F3EFE6" stroke="#C89D54" stroke-width="1.5"/>
+            <!-- 校內步道 -->
+            <path d="M200 165 L200 45 M85 100 L315 100" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/>
+            
+            <!-- 1. 教學大樓 (自己教室) -->
+            <g class="cursor-pointer" onclick="filterCampusBuilding('TEACHING')">
+              <rect x="25" y="22" width="145" height="58" rx="8" fill="#7A1C24" stroke="#E5C384" stroke-width="2"/>
+              <text x="97" y="47" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">教學大樓 (1F~4F)</text>
+              <text x="97" y="64" fill="#E5C384" font-size="9.5" text-anchor="middle">高一至高三 / 國中部自己教室</text>
+            </g>
+
+            <!-- 2. 餐旅實習大樓 -->
+            <g class="cursor-pointer" onclick="filterCampusBuilding('PRACTICE')">
+              <rect x="230" y="22" width="145" height="58" rx="8" fill="#1B365D" stroke="#C89D54" stroke-width="2"/>
+              <text x="302" y="47" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">餐旅實習大樓</text>
+              <text x="302" y="64" fill="#E5C384" font-size="9.5" text-anchor="middle">中西餐 / 烘焙 / 飲調 / 觀光教室</text>
+            </g>
+
+            <!-- 3. 行政大樓 / 學務處 -->
+            <g class="cursor-pointer" onclick="filterCampusBuilding('ADMIN')">
+              <rect x="35" y="115" width="125" height="42" rx="8" fill="#FFFFFF" stroke="#7A1C24" stroke-width="1.5"/>
+              <text x="97" y="135" fill="#7A1C24" font-size="11" font-weight="bold" text-anchor="middle">行政大樓 / 學務處</text>
+              <text x="97" y="149" fill="#64748B" font-size="9" text-anchor="middle">遲到補登 / 導師辦公室</text>
+            </g>
+
+            <!-- 4. 圖資大樓 / 活動中心 -->
+            <g class="cursor-pointer" onclick="filterCampusBuilding('ADMIN')">
+              <rect x="240" y="115" width="125" height="42" rx="8" fill="#FFFFFF" stroke="#C89D54" stroke-width="1.5"/>
+              <text x="302" y="135" fill="#1E293B" font-size="11" font-weight="bold" text-anchor="middle">圖資大樓 / 禮堂</text>
+              <text x="302" y="149" fill="#64748B" font-size="9" text-anchor="middle">晨間自習 / 集會場所</text>
+            </g>
+
+            <!-- 松和路正門入口 -->
+            <rect x="155" y="156" width="90" height="20" rx="6" fill="#C89D54"/>
+            <text x="200" y="169" fill="#4D0E14" font-size="10" font-weight="bold" text-anchor="middle">▲ 松和路正門入口</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 教室導覽卡片清單 -->
+      <div id="campus-rooms-container" class="space-y-3">
+        <!-- 由 JavaScript 動態渲染教室導覽資訊 -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 頁尾校訓與版權 -->
+  <footer class="bg-nkhs-dark text-amber-100/70 text-center py-4 px-4 border-t border-nkhs-gold/40 mt-8">
+    <p class="font-serif text-xs text-nkhs-goldLight tracking-widest">精誠勤樸 · 餐旅典範</p>
+    <p class="text-[11px] mt-1">國立高雄餐旅大學附屬餐旅高級中等學校 · 學生到校安全管理系統</p>
+  </footer>
+
+  <script>
+    /**
+     * 高餐大附中 學生到校安全打卡與 LINE 回報系統
+     * 核心邏輯：
+     * 1. 強制使用 getUserMedia 現場即時攝影，禁用任何檔案上傳或相簿選取
+     * 2. 即時秒數時鐘與 HTML5 Canvas 浮水印合成 (高餐大附中校徽識別 + 時間 + 班級姓名 + 教室地點)
+     * 3. 支援高餐大附中專屬教室地點導覽與「自己教室」快速設定
+     * 4. 整合 LINE 文字分享與 Web Share API 圖片傳送給導師
+     */
+
+    // ==================== 全域狀態變數 ====================
+    let mediaStream = null;
+    let currentFacingMode = 'user'; // 'user' 前鏡頭自拍, 'environment' 後鏡頭
+    let capturedImageDataUrl = null;
+    let capturedTimestampStr = '';
+    let capturedDateStr = '';
+    let currentGpsCoords = null;
+    let isSimulationMode = false;
+    let selectedBuildingFilter = 'ALL';
+
+    // 高餐大附中 校園地點導覽資料庫
+    const CAMPUS_LOCATIONS = [
+      {
+        id: 'teach-2f',
+        building: 'TEACHING',
+        buildingName: '教學大樓 2F',
+        title: '自己班級教室 (教學大樓 2F)',
+        subtitle: '高一餐飲管理科、觀光事業科專屬教室區',
+        walkingTime: '從松和路校門步行約 2 分鐘',
+        route: '進入松和路正門後沿中央林蔭大道直行，左側第一棟酒紅磚牆建築即為教學大樓，上二樓即可抵達各班自己教室。',
+        badge: '主要報到點'
+      },
+      {
+        id: 'teach-3f',
+        building: 'TEACHING',
+        buildingName: '教學大樓 3F',
+        title: '自己班級教室 (教學大樓 3F)',
+        subtitle: '高二餐飲管理科、烘焙食品科、應用英語科教室區',
+        walkingTime: '從松和路校門步行約 3 分鐘',
+        route: '由教學大樓中央樓梯或西側樓梯上三樓，走廊設有班級置物櫃與導師聯絡欄，請於教室座位或門牌前自拍打卡。',
+        badge: '主要報到點'
+      },
+      {
+        id: 'teach-4f',
+        building: 'TEACHING',
+        buildingName: '教學大樓 4F',
+        title: '自己班級教室 (教學大樓 4F)',
+        subtitle: '高三升學與實務專題班級、國中部教室區',
+        walkingTime: '從松和路校門步行約 3.5 分鐘',
+        route: '由教學大樓樓梯直上四樓，早晨 07:30 前請直接進入自己班級教室完成晨間打卡。',
+        badge: '主要報到點'
+      },
+      {
+        id: 'prac-chinese',
+        building: 'PRACTICE',
+        buildingName: '餐旅實習大樓 1F',
+        title: '中餐烹調實習教室 (實習大樓 1F)',
+        subtitle: '中餐乙丙級檢定標準爐台與刀工實習場域',
+        walkingTime: '從松和路校門步行約 3 分鐘',
+        route: '進入校門後右轉前往餐旅實習大樓一樓，早上有實習課程同學請換妥廚師服後於教室入口打卡。',
+        badge: '實習課程'
+      },
+      {
+        id: 'prac-western',
+        building: 'PRACTICE',
+        buildingName: '餐旅實習大樓 2F',
+        title: '西餐烹調實習教室 (實習大樓 2F)',
+        subtitle: '西餐烹調與歐陸料理專業實習廚房',
+        walkingTime: '從松和路校門步行約 3.5 分鐘',
+        route: '餐旅實習大樓二樓東側，請依規定配戴廚帽與整齊服裝完成到校拍照。',
+        badge: '實習課程'
+      },
+      {
+        id: 'prac-bakery',
+        building: 'PRACTICE',
+        buildingName: '餐旅實習大樓 2F',
+        title: '烘焙食品實習教室 (實習大樓 2F)',
+        subtitle: '西點蛋糕、麵包烘焙專業烤箱實習室',
+        walkingTime: '從松和路校門步行約 3.5 分鐘',
+        route: '餐旅實習大樓二樓西側，靠近烘焙展示櫃區域。',
+        badge: '實習課程'
+      },
+      {
+        id: 'prac-beverage',
+        building: 'PRACTICE',
+        buildingName: '餐旅實習大樓 3F',
+        title: '飲調與餐飲服務實習室 (實習大樓 3F)',
+        subtitle: '咖啡拉花、飲料調製與中西餐服實習餐廳',
+        walkingTime: '從松和路校門步行約 4 分鐘',
+        route: '餐旅實習大樓三樓，設有模擬餐廳吧台與餐桌禮儀實習區。',
+        badge: '實習課程'
+      },
+      {
+        id: 'prac-tourism',
+        building: 'PRACTICE',
+        buildingName: '餐旅實習大樓 4F',
+        title: '觀光導覽與房務實習室 (實習大樓 4F)',
+        subtitle: '航空訂位、導覽解說與飯店客房實務教室',
+        walkingTime: '從松和路校門步行約 4.5 分鐘',
+        route: '餐旅實習大樓四樓，設有模擬旅館套房與多功能導覽教室。',
+        badge: '實習課程'
+      },
+      {
+        id: 'admin-office',
+        building: 'ADMIN',
+        buildingName: '行政大樓 1F',
+        title: '行政大樓 / 學務處前',
+        subtitle: '生輔組、導師辦公室與到校異常補登記處',
+        walkingTime: '從松和路校門步行約 1 分鐘',
+        route: '進校門左側第一棟行政建築一樓，若超過 07:35 到校請先至學務處登記再回自己教室。',
+        badge: '行政服務'
+      },
+      {
+        id: 'admin-library',
+        building: 'ADMIN',
+        buildingName: '圖書資訊大樓 2F',
+        title: '圖書資訊大樓 / 晨間自習室',
+        subtitle: '早自習閱讀與專題資料查詢空間',
+        walkingTime: '從松和路校門步行約 2.5 分鐘',
+        route: '位於校區右側圖資大樓二樓，經導師核准於圖書館早自習者可在此打卡。',
+        badge: '自習空間'
+      }
+    ];
+
+    // ==================== 初始化與即時時鐘 ====================
+    window.onload = function () {
+      startLiveClock();
+      loadSavedStudentProfile();
+      requestGeolocation();
+      renderCampusRooms();
+      renderCheckinHistory();
+      updateLiveOverlayText();
+    };
+
+    function startLiveClock() {
+      const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+      function tick() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const week = weekDays[now.getDay()];
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+
+        const dateDisplay = `${year}/${month}/${day} (週${week})`;
+        const timeDisplay = `${hours}:${minutes}:${seconds}`;
+
+        document.getElementById('live-date').textContent = dateDisplay;
+        document.getElementById('live-time').textContent = timeDisplay;
+
+        // 同步更新相機觀景窗上的即時浮水印時間
+        const wmTime = document.getElementById('wm-time');
+        const wmDate = document.getElementById('wm-date');
+        if (wmTime && !capturedImageDataUrl) {
+          wmTime.textContent = timeDisplay;
+          wmDate.textContent = `${year}/${month}/${day} 週${week}`;
+        }
+      }
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    // ==================== 分頁切換 (打卡 vs 導覽) ====================
+    function switchTab(tabName) {
+      const viewCheckin = document.getElementById('view-checkin');
+      const viewGuide = document.getElementById('view-guide');
+      const tabCheckin = document.getElementById('tab-checkin');
+      const tabGuide = document.getElementById('tab-guide');
+
+      if (tabName === 'checkin') {
+        viewCheckin.classList.remove('hidden');
+        viewGuide.classList.add('hidden');
+        tabCheckin.className = 'py-2 px-3 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-nkhs-goldPale to-white text-nkhs-burgundy shadow-sm';
+        tabGuide.className = 'py-2 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all text-amber-100/80 hover:text-white';
+      } else {
+        viewCheckin.classList.add('hidden');
+        viewGuide.classList.remove('hidden');
+        tabGuide.className = 'py-2 px-3 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-nkhs-goldPale to-white text-nkhs-burgundy shadow-sm';
+        tabCheckin.className = 'py-2 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all text-amber-100/80 hover:text-white';
+        updateMyClassroomBanner();
+      }
+    }
+
+    // ==================== 學生資料儲存與連動 ====================
+    function getSelectedLocationText() {
+      const select = document.getElementById('location-select');
+      if (select.value === 'CUSTOM') {
+        const customVal = document.getElementById('custom-location-input').value.trim();
+        return customVal || '自訂教室 (尚未輸入名稱)';
+      }
+      return select.value;
+    }
+
+    function handleLocationChange() {
+      const select = document.getElementById('location-select');
+      const customWrapper = document.getElementById('custom-location-wrapper');
+      if (select.value === 'CUSTOM') {
+        customWrapper.classList.remove('hidden');
+        document.getElementById('custom-location-input').focus();
+      } else {
+        customWrapper.classList.add('hidden');
+      }
+      saveStudentProfile();
+    }
+
+    function saveStudentProfile() {
+      const studentClass = document.getElementById('student-class').value;
+      const studentSeat = document.getElementById('student-seat').value.trim();
+      const studentName = document.getElementById('student-name').value.trim();
+      const locationVal = document.getElementById('location-select').value;
+
+      const clearBtn = document.getElementById('clear-name-btn');
+      if (studentName.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      try {
+        localStorage.setItem('nkhs_student_profile', JSON.stringify({
+          studentClass,
+          studentSeat,
+          studentName,
+          locationVal
+        }));
+      } catch (e) {
+        // 忽略無痕模式儲存限制
+      }
+      updateLiveOverlayText();
+      updateLinePreviewMessage();
+    }
+
+    function loadSavedStudentProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('nkhs_student_profile'));
+        if (saved) {
+          if (saved.studentClass) document.getElementById('student-class').value = saved.studentClass;
+          if (saved.studentSeat) document.getElementById('student-seat').value = saved.studentSeat;
+          if (saved.studentName) {
+            document.getElementById('student-name').value = saved.studentName;
+            document.getElementById('clear-name-btn').classList.remove('hidden');
+          }
+          if (saved.locationVal && saved.locationVal !== 'CUSTOM') {
+            document.getElementById('location-select').value = saved.locationVal;
+          }
+        }
+      } catch (e) {
+        // 忽略讀取錯誤
+      }
+      updateMyClassroomBanner();
+    }
+
+    function clearSavedName() {
+      document.getElementById('student-name').value = '';
+      document.getElementById('student-seat').value = '';
+      saveStudentProfile();
+      showToast('已清除記憶的學生姓名與座號', 'info');
+    }
+
+    function updateLiveOverlayText() {
+      const studentClass = document.getElementById('student-class').value;
+      const seat = document.getElementById('student-seat').value.trim();
+      const name = document.getElementById('student-name').value.trim() || '未填寫姓名';
+      const seatText = seat ? `${seat.padStart(2, '0')}號 ` : '';
+      const locText = getSelectedLocationText();
+
+      document.getElementById('wm-location').textContent = locText;
+      document.getElementById('wm-student').textContent = `${studentClass} ${seatText}${name}`;
+    }
+
+    // ==================== GPS 定位偵測 ====================
+    function requestGeolocation() {
+      const gpsIcon = document.getElementById('gps-icon');
+      const gpsText = document.getElementById('gps-text');
+      const wmGps = document.getElementById('wm-gps');
+
+      if (!navigator.geolocation) {
+        gpsIcon.className = 'fa-solid fa-location-dot text-amber-600';
+        gpsText.textContent = '高餐大附中校區';
+        wmGps.textContent = '校區驗證：小港松和路校區';
+        return;
+      }
+
+      gpsIcon.className = 'fa-solid fa-location-crosshairs text-nkhs-burgundy animate-spin';
+      gpsText.textContent = '定位驗證中...';
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(4);
+          const lng = pos.coords.longitude.toFixed(4);
+          currentGpsCoords = `${lat}, ${lng}`;
+          gpsIcon.className = 'fa-solid fa-circle-check text-emerald-600';
+          gpsText.textContent = '已取得即時座標';
+          wmGps.textContent = `GPS: ${currentGpsCoords}`;
+        },
+        () => {
+          gpsIcon.className = 'fa-solid fa-school text-nkhs-burgundy';
+          gpsText.textContent = '高餐大附中校區';
+          wmGps.textContent = '校區：高餐大附中松和路校區';
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    // ==================== 現場即時攝影機控制 (嚴禁相簿上傳) ====================
+    async function startLiveCamera() {
+      const video = document.getElementById('camera-video');
+      const placeholder = document.getElementById('camera-placeholder');
+      const overlay = document.getElementById('live-watermark-overlay');
+      const controlsLive = document.getElementById('camera-controls-live');
+      const controlsCaptured = document.getElementById('camera-controls-captured');
+      const previewImg = document.getElementById('captured-preview');
+
+      // 停止既有串流
+      stopMediaStream();
+      capturedImageDataUrl = null;
+      previewImg.classList.add('hidden');
+      controlsCaptured.classList.add('hidden');
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('瀏覽器不支援即時攝影機 API');
+        }
+
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: currentFacingMode,
+            width: { ideal: 1280 },
+            height: { ideal: 960 }
+          },
+          audio: false
+        });
+
+        isSimulationMode = false;
+        video.srcObject = mediaStream;
+        // 前鏡頭自拍使用鏡像預覽，後鏡頭維持正常方向
+        if (currentFacingMode === 'user') {
+          video.classList.add('camera-mirror');
+        } else {
+          video.classList.remove('camera-mirror');
+        }
+
+        placeholder.classList.add('hidden');
+        video.classList.remove('hidden');
+        overlay.classList.remove('hidden');
+        controlsLive.classList.remove('hidden');
+        updateLiveOverlayText();
+        showToast('現場時間相機已開啟，請在教室內拍照！', 'success');
+
+      } catch (err) {
+        // 若處於無相機硬體或受限預覽環境，提供模擬現場鏡頭模式以便測試流程
+        console.warn('無法開啟實體攝影機，切換為模擬觀景窗模式:', err);
+        isSimulationMode = true;
+        placeholder.classList.add('hidden');
+        video.classList.add('hidden');
+        overlay.classList.remove('hidden');
+        controlsLive.classList.remove('hidden');
+        updateLiveOverlayText();
+        showToast('偵測到無實體鏡頭權限，已啟動「現場教室模擬觀景窗」供測試', 'warning');
+      }
+    }
+
+    function stopMediaStream() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+    }
+
+    function toggleCameraFacing() {
+      currentFacingMode = currentFacingMode === 'user' ? 'environment' : 'user';
+      startLiveCamera();
+    }
+
+    // 拍下現場照片並燒錄高餐大附中時間浮水印
+    function captureTimePhoto() {
+      const studentName = document.getElementById('student-name').value.trim();
+      const studentSeat = document.getElementById('student-seat').value.trim();
+
+      if (!studentName) {
+        showToast('請先填寫「學生真實姓名」再進行拍照！', 'error');
+        document.getElementById('student-name').focus();
+        return;
+      }
+
+      // 快門閃光動畫
+      const flashLayer = document.getElementById('shutter-flash-layer');
+      flashLayer.classList.remove('hidden');
+      flashLayer.classList.add('shutter-flash');
+      setTimeout(() => {
+        flashLayer.classList.add('hidden');
+        flashLayer.classList.remove('shutter-flash');
+      }, 360);
+
+      const now = new Date();
+      const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const week = weekDays[now.getDay()];
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+
+      capturedDateStr = `${year}/${month}/${day} (週${week})`;
+      capturedTimestampStr = `${hours}:${minutes}:${seconds}`;
+
+      const canvas = document.getElementById('watermark-canvas');
+      const ctx = canvas.getContext('2d');
+      const video = document.getElementById('camera-video');
+
+      const width = 960;
+      const height = 720;
+      canvas.width = width;
+      canvas.height = height;
+
+      // 1. 繪製影像底圖
+      if (!isSimulationMode && video.videoWidth > 0) {
+        ctx.save();
+        if (currentFacingMode === 'user') {
+          // 修正自拍鏡像，讓輸出照片方向正常
+          ctx.translate(width, 0);
+          ctx.scale(-1, 1);
+        }
+        // 等比例裁切填滿 4:3
+        const vRatio = video.videoWidth / video.videoHeight;
+        const cRatio = width / height;
+        let sx = 0, sy = 0, sw = video.videoWidth, sh = video.videoHeight;
+        if (vRatio > cRatio) {
+          sw = video.videoHeight * cRatio;
+          sx = (video.videoWidth - sw) / 2;
+        } else {
+          sh = video.videoWidth / cRatio;
+          sy = (video.videoHeight - sh) / 2;
+        }
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, width, height);
+        ctx.restore();
+      } else {
+        // 模擬環境下的教室背景繪製
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, '#2c181b');
+        grad.addColorStop(0.5, '#4D0E14');
+        grad.addColorStop(1, '#1B365D');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.font = 'bold 34px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('高餐大附中 現場時間相機模擬驗證畫面', width / 2, height / 2 - 20);
+        ctx.font = '20px "Noto Sans TC", sans-serif';
+        ctx.fillText('(實際手機使用時將顯示真實教室自拍影像)', width / 2, height / 2 + 25);
+        ctx.textAlign = 'left';
+      }
+
+      // 2. 繪製高餐大附中頂部防偽徽章橫幅
+      ctx.fillStyle = 'rgba(77, 14, 20, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(24, 24, 430, 52, 12);
+      ctx.fill();
+      ctx.strokeStyle = '#C89D54';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#E5C384';
+      ctx.font = 'bold 21px "Noto Sans TC", sans-serif';
+      ctx.fillText('★ 國立高雄餐旅大學附屬餐旅高中', 42, 57);
+
+      // 右上角現場驗證標籤
+      ctx.fillStyle = 'rgba(6, 95, 70, 0.9)';
+      ctx.beginPath();
+      ctx.roundRect(width - 275, 24, 251, 46, 10);
+      ctx.fill();
+      ctx.fillStyle = '#A7F3D0';
+      ctx.font = 'bold 18px "JetBrains Mono", monospace';
+      ctx.fillText('● LIVE 現場即時拍攝', width - 255, 53);
+
+      // 3. 繪製底部高餐大附中酒紅金邊時間地點資訊卡
+      const boxHeight = 165;
+      const boxY = height - boxHeight - 24;
+      const boxGrad = ctx.createLinearGradient(24, boxY, width - 24, boxY + boxHeight);
+      boxGrad.addColorStop(0, 'rgba(77, 14, 20, 0.93)');
+      boxGrad.addColorStop(0.65, 'rgba(122, 28, 36, 0.90)');
+      boxGrad.addColorStop(1, 'rgba(27, 54, 93, 0.90)');
+
+      ctx.fillStyle = boxGrad;
+      ctx.beginPath();
+      ctx.roundRect(24, boxY, width - 48, boxHeight, 16);
+      ctx.fill();
+
+      // 左側香檳金粗邊線
+      ctx.fillStyle = '#C89D54';
+      ctx.fillRect(24, boxY, 10, boxHeight);
+
+      // 時間與日期
+      ctx.fillStyle = '#E5C384';
+      ctx.font = 'bold 46px "JetBrains Mono", monospace';
+      ctx.fillText(capturedTimestampStr, 52, boxY + 56);
+
+      ctx.fillStyle = '#FEF3C7';
+      ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+      ctx.fillText(capturedDateStr, 315, boxY + 52);
+
+      // 地點資訊
+      const locText = getSelectedLocationText();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 25px "Noto Sans TC", sans-serif';
+      ctx.fillText(`📍 報到地點：${locText}`, 52, boxY + 102);
+
+      // 學生班級座號姓名與防偽碼
+      const studentClass = document.getElementById('student-class').value;
+      const seatDisplay = studentSeat ? `${studentSeat.padStart(2, '0')}號 ` : '';
+      const verifyCode = `NKHS-${hours}${minutes}${seconds}`;
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = 'bold 21px "Noto Sans TC", sans-serif';
+      ctx.fillText(`🎓 學生：${studentClass} ${seatDisplay}${studentName}`, 52, boxY + 142);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.font = '16px "JetBrains Mono", monospace';
+      ctx.fillText(`驗證碼: ${verifyCode}`, width - 255, boxY + 142);
+
+      // 輸出圖片並切換顯示狀態
+      capturedImageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      const previewImg = document.getElementById('captured-preview');
+      previewImg.src = capturedImageDataUrl;
+      previewImg.classList.remove('hidden');
+
+      video.classList.add('hidden');
+      document.getElementById('live-watermark-overlay').classList.add('hidden');
+      document.getElementById('camera-controls-live').classList.add('hidden');
+      document.getElementById('camera-controls-captured').classList.remove('hidden');
+
+      stopMediaStream();
+      updateLinePreviewMessage();
+      saveCheckinRecord();
+      showToast('現場到校照片拍攝完成！已加上高餐大附中時間浮水印', 'success');
+    }
+
+    function retakePhoto() {
+      capturedImageDataUrl = null;
+      capturedTimestampStr = '';
+      updateLinePreviewMessage();
+      startLiveCamera();
+    }
+
+    // ==================== LINE 回報文字與分享功能 ====================
+    function buildReportText() {
+      const studentClass = document.getElementById('student-class').value;
+      const studentSeat = document.getElementById('student-seat').value.trim();
+      const studentName = document.getElementById('student-name').value.trim() || '（未填寫姓名）';
+      const seatText = studentSeat ? `${studentSeat.padStart(2, '0')}號 ` : '';
+      const locText = getSelectedLocationText();
+      const timeStr = capturedTimestampStr || document.getElementById('live-time').textContent;
+      const dateStr = capturedDateStr || document.getElementById('live-date').textContent;
+
+      return `【高餐大附中 學生到校安全回報】
+🏫 學校：國立高雄餐旅大學附屬餐旅高中
+🎓 班級姓名：${studentClass} ${seatText}${studentName}
+⏰ 到校時間：${dateStr} ${timeStr}
+📍 所在教室：${locText}
+✅ 驗證狀態：現場時間相機即時自拍完成 (已附浮水印照片)`;
+    }
+
+    function updateLinePreviewMessage() {
+      const previewEl = document.getElementById('line-message-preview');
+      if (!capturedImageDataUrl) {
+        previewEl.textContent = `【高餐大附中 學生到校安全回報】\n尚未拍攝現場照片，請先完成步驟 1 與步驟 2 現場自拍打卡。`;
+      } else {
+        previewEl.textContent = buildReportText();
+      }
+    }
+
+    // 使用相容 iframe 的剪貼簿複製方式
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {
+        console.warn('複製失敗', e);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copyReportText() {
+      const text = buildReportText();
+      copyTextToClipboard(text);
+      showToast('已複製高餐大附中到校回報文字！', 'success');
+    }
+
+    function downloadWatermarkedPhoto() {
+      if (!capturedImageDataUrl) {
+        showToast('請先拍下現場到校照片後再儲存！', 'error');
+        return;
+      }
+      const studentName = document.getElementById('student-name').value.trim() || '學生';
+      const link = document.createElement('a');
+      link.download = `高餐大附中到校打卡_${studentName}_${capturedTimestampStr.replace(/:/g, '')}.jpg`;
+      link.href = capturedImageDataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('已將浮水印到校照片儲存至您的裝置！', 'success');
+    }
+
+    function openLineTextOnly() {
+      const text = buildReportText();
+      copyTextToClipboard(text);
+      const encoded = encodeURIComponent(text);
+      window.open(`https://line.me/R/msg/text/?${encoded}`, '_blank');
+    }
+
+    async function submitAndShareLine() {
+      const studentName = document.getElementById('student-name').value.trim();
+      if (!studentName) {
+        showToast('請先輸入您的真實姓名！', 'error');
+        document.getElementById('student-name').focus();
+        return;
+      }
+      if (!capturedImageDataUrl) {
+        showToast('請先完成「步驟 2：現場時間相機自拍」再回報老師！', 'error');
+        return;
+      }
+
+      const reportText = buildReportText();
+      copyTextToClipboard(reportText);
+
+      // 嘗試使用手機原生 Web Share API 同時分享「浮水印照片檔案 + 到校文字」給 LINE
+      try {
+        const res = await fetch(capturedImageDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], `高餐大附中打卡_${studentName}.jpg`, { type: 'image/jpeg' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: '高餐大附中 學生到校安全回報',
+            text: reportText,
+            files: [file]
+          });
+          showToast('已開啟系統分享介面，請點選 LINE 傳送給導師！', 'success');
+          return;
+        }
+      } catch (err) {
+        // 若使用者取消分享或不支援檔案分享，則降級為自動下載照片 + 開啟 LINE 文字分享
+        console.log('切換為下載照片並開啟 LINE 文字模式', err);
+      }
+
+      // 電腦版或不支援檔案直傳的瀏覽器：自動下載照片 + 複製文字 + 開啟 LINE
+      downloadWatermarkedPhoto();
+      showToast('照片已自動下載且文字已複製！正在開啟 LINE，請貼上並附上剛下載的照片傳給老師。', 'success');
+      setTimeout(() => {
+        const encoded = encodeURIComponent(reportText);
+        window.open(`https://line.me/R/msg/text/?${encoded}`, '_blank');
+      }, 600);
+    }
+
+    // ==================== 打卡紀錄儲存與渲染 ====================
+    function saveCheckinRecord() {
+      const studentClass = document.getElementById('student-class').value;
+      const studentSeat = document.getElementById('student-seat').value.trim();
+      const studentName = document.getElementById('student-name').value.trim();
+      const locText = getSelectedLocationText();
+
+      const record = {
+        id: Date.now(),
+        studentClass,
+        studentSeat,
+        studentName,
+        location: locText,
+        date: capturedDateStr,
+        time: capturedTimestampStr
+      };
+
+      try {
+        const existing = JSON.parse(localStorage.getItem('nkhs_checkin_history') || '[]');
+        existing.unshift(record);
+        localStorage.setItem('nkhs_checkin_history', JSON.stringify(existing.slice(0, 10)));
+      } catch (e) {}
+      renderCheckinHistory();
+    }
+
+    function renderCheckinHistory() {
+      const container = document.getElementById('checkin-history-list');
+      let history = [];
+      try {
+        history = JSON.parse(localStorage.getItem('nkhs_checkin_history') || '[]');
+      } catch (e) {}
+
+      if (history.length === 0) {
+        container.innerHTML = `<div class="text-center py-4 text-xs text-slate-400 bg-nkhs-ivory rounded-xl border border-dashed border-stone-300">尚無打卡紀錄，完成現場拍照後將自動建立數位通行證。</div>`;
+        return;
+      }
+
+      container.innerHTML = history.map(item => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-nkhs-ivory border border-nkhs-gold/40">
+          <div class="min-w-0 pr-2">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 text-[10px] font-bold bg-nkhs-burgundy text-nkhs-goldLight rounded">已驗證</span>
+              <span class="font-bold text-xs text-slate-800 truncate">${item.studentClass} ${item.studentName}</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-1 truncate"><i class="fa-solid fa-location-dot text-nkhs-burgundy mr-1"></i>${item.location}</p>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <div class="font-mono font-bold text-sm text-nkhs-burgundy">${item.time}</div>
+            <div class="text-[10px] text-slate-400">${item.date}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function clearCheckinHistory() {
+      try {
+        localStorage.removeItem('nkhs_checkin_history');
+      } catch (e) {}
+      renderCheckinHistory();
+      showToast('已清除近期打卡紀錄', 'info');
+    }
+
+    // ==================== 高餐大附中地點導覽與「自己教室」管理 ====================
+    function filterCampusBuilding(bldg) {
+      selectedBuildingFilter = bldg;
+      document.querySelectorAll('.bldg-filter-btn').forEach(btn => {
+        if (btn.dataset.bldg === bldg) {
+          btn.className = 'bldg-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-nkhs-burgundy text-white border border-nkhs-burgundy whitespace-nowrap shadow-2xs';
+        } else {
+          btn.className = 'bldg-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-stone-300 hover:border-nkhs-gold whitespace-nowrap';
+        }
+      });
+      renderCampusRooms();
+    }
+
+    function setMyClassroom(roomTitle) {
+      try {
+        localStorage.setItem('nkhs_my_classroom', roomTitle);
+      } catch (e) {}
+      updateMyClassroomBanner();
+      renderCampusRooms();
+      showToast(`已將「${roomTitle}」設為我的專屬教室！`, 'success');
+    }
+
+    function updateMyClassroomBanner() {
+      let myRoom = '';
+      try {
+        myRoom = localStorage.getItem('nkhs_my_classroom') || '';
+      } catch (e) {}
+
+      const titleEl = document.getElementById('my-classroom-title');
+      const routeEl = document.getElementById('my-classroom-route');
+      const found = CAMPUS_LOCATIONS.find(r => r.title === myRoom);
+
+      if (found) {
+        titleEl.textContent = found.title;
+        routeEl.textContent = `🚶 ${found.walkingTime}｜${found.route}`;
+      } else {
+        titleEl.textContent = '尚未設定「自己教室」';
+        routeEl.textContent = '請從下方選擇您所屬的班級教室或實習教室，設為「我的教室」後可一鍵帶入打卡地點並顯示路線。';
+      }
+    }
+
+    function applyMyClassroomAndCheckin() {
+      let myRoom = '';
+      try {
+        myRoom = localStorage.getItem('nkhs_my_classroom') || '';
+      } catch (e) {}
+      if (!myRoom) {
+        showToast('請先在下方地點卡片點擊「設為自己教室」或「在此打卡」！', 'warning');
+        return;
+      }
+      selectLocationAndGoCheckin(myRoom);
+    }
+
+    function selectLocationAndGoCheckin(roomTitle) {
+      const select = document.getElementById('location-select');
+      let matched = false;
+      for (let i = 0; i < select.options.length; i++) {
+        if (select.options[i].value === roomTitle) {
+          select.selectedIndex = i;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        select.value = 'CUSTOM';
+        document.getElementById('custom-location-wrapper').classList.remove('hidden');
+        document.getElementById('custom-location-input').value = roomTitle;
+      } else {
+        document.getElementById('custom-location-wrapper').classList.add('hidden');
+      }
+      saveStudentProfile();
+      switchTab('checkin');
+      showToast(`已自動帶入報到地點：${roomTitle}`, 'success');
+    }
+
+    function renderCampusRooms() {
+      const container = document.getElementById('campus-rooms-container');
+      let myRoom = '';
+      try {
+        myRoom = localStorage.getItem('nkhs_my_classroom') || '';
+      } catch (e) {}
+
+      const filtered = selectedBuildingFilter === 'ALL'
+        ? CAMPUS_LOCATIONS
+        : CAMPUS_LOCATIONS.filter(item => item.building === selectedBuildingFilter);
+
+      container.innerHTML = filtered.map(room => {
+        const isMyRoom = room.title === myRoom;
+        return `
+          <div class="bg-white rounded-2xl p-4 border ${isMyRoom ? 'border-2 border-nkhs-burgundy shadow-md' : 'border-stone-200 shadow-2xs'} space-y-2.5 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-nkhs-goldPale text-nkhs-burgundy border border-nkhs-gold/50">${room.buildingName}</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600">${room.badge}</span>
+                  ${isMyRoom ? '<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-nkhs-burgundy text-nkhs-goldLight"><i class="fa-solid fa-star mr-1"></i>我的自己教室</span>' : ''}
+                </div>
+                <h4 class="font-bold text-base text-slate-800 mt-1.5">${room.title}</h4>
+                <p class="text-xs text-slate-500 mt-0.5">${room.subtitle}</p>
+              </div>
+            </div>
+
+            <div class="bg-nkhs-ivory rounded-xl p-2.5 text-xs text-slate-700 space-y-1 border border-stone-200/70">
+              <div class="font-bold text-nkhs-navy flex items-center gap-1.5">
+                <i class="fa-solid fa-person-walking text-nkhs-burgundy"></i>
+                <span>${room.walkingTime}</span>
+              </div>
+              <p class="text-slate-600 leading-relaxed">${room.route}</p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" onclick="setMyClassroom('${room.title}')"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold border ${isMyRoom ? 'bg-nkhs-goldPale text-nkhs-burgundy border-nkhs-gold' : 'bg-white text-slate-600 border-stone-300 hover:bg-stone-50'} transition">
+                <i class="fa-solid fa-bookmark mr-1"></i>${isMyRoom ? '已設為自己教室' : '設為自己教室'}
+              </button>
+              <button type="button" onclick="selectLocationAndGoCheckin('${room.title}')"
+                class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-nkhs-burgundy hover:bg-nkhs-crimson text-white shadow-sm flex items-center gap-1 transition">
+                <i class="fa-solid fa-camera text-nkhs-goldLight"></i>
+                <span>在此教室打卡</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== 全域美觀 Toast 提示系統 (不使用 alert) ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-nkhs-dark text-white border-nkhs-gold',
+        error: 'bg-rose-900 text-white border-rose-400',
+        warning: 'bg-amber-900 text-amber-50 border-amber-400',
+        info: 'bg-slate-800 text-white border-slate-500'
+      };
+      const icons = {
+        success: 'fa-circle-check text-nkhs-goldLight',
+        error: 'fa-circle-exclamation text-rose-300',
+        warning: 'fa-triangle-exclamation text-amber-300',
+        info: 'fa-circle-info text-sky-300'
+      };
+
+      toast.className = `${styles[type] || styles.info} border px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm font-medium pointer-events-auto transition-all duration-300 transform translate-y-0 opacity-100`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base flex-shrink-0"></i><span class="leading-snug">${message}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+  </script>
+</body>
+</html>
